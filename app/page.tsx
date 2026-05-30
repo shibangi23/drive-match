@@ -41,6 +41,7 @@ export default function OnboardingPage() {
   const [recommendations, setRecommendations] = useState<ScoredCar[]>([]);
   const [selectedCarIds, setSelectedCarIds] = useState<Set<string>>(new Set());
   const [shortlistedId, setShortlistedId] = useState<string | null>(null);
+  const [submitted, setSubmitted] = useState(false);
   const resultsRef = useRef<HTMLDivElement>(null);
   const compareRef = useRef<HTMLDivElement>(null);
   const summaryRef = useRef<HTMLDivElement>(null);
@@ -103,6 +104,7 @@ export default function OnboardingPage() {
 
     if (Object.keys(validationErrors).length > 0) return;
 
+    setSubmitted(true);
     setLoading(true);
 
     const priority = computePriority(safetyImportance, mileageImportance);
@@ -343,180 +345,190 @@ export default function OnboardingPage() {
           </button>
         </form>
 
-        {recommendations.length > 0 && (
+        {submitted && (
           <div ref={resultsRef} className="mt-10 space-y-6">
-            <div className="flex items-center justify-between">
-              <h2 className="text-xl font-bold text-slate-800">
-                Recommended Cars
-              </h2>
-              <span className="text-sm text-slate-500">
-                {selectedCarIds.size}/3 selected for comparison
-              </span>
-            </div>
+            {recommendations.length > 0 && (
+              <>
+                <div className="flex items-center justify-between">
+                  <h2 className="text-xl font-bold text-slate-800">
+                    Recommended Cars
+                  </h2>
+                  <span className="text-sm text-slate-500">
+                    {selectedCarIds.size}/3 selected for comparison
+                  </span>
+                </div>
 
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {recommendations.map(({ car, score }) => {
-                const selected = selectedCarIds.has(car._id);
-                const reasons = generateReasons(car, {
-                  budget: Number(budget),
-                  fuelType,
-                  familySize: Number(familySize),
-                  safetyImportance,
-                  mileageImportance,
-                });
-                return (
-                  <div
-                    key={car._id}
-                    className={`relative bg-white rounded-xl border-2 transition-all p-4 ${
-                      selected
-                        ? "border-blue-500 shadow-md"
-                        : "border-slate-200 hover:border-slate-300"
-                    }`}
-                  >
-                    {car.imageUrl && (
-                      <img
-                        src={car.imageUrl}
-                        alt={`${car.make} ${car.model}`}
-                        className="w-full h-36 object-contain rounded-lg bg-slate-50 mb-3"
-                      />
-                    )}
-                    <h3 className="font-semibold text-slate-800">
-                      {car.make} {car.model}
-                    </h3>
-                    <p className="text-xs text-slate-400 mb-2">{car.variant}</p>
-                    <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600 mb-3">
-                      <span>₹{car.price.toLocaleString("en-IN")}</span>
-                      <span>{car.fuelType}</span>
-                      <span>{car.bodyType}</span>
-                      <span>{car.seatingCapacity} seats</span>
-                    </div>
-                    <div className="flex items-center justify-between mb-3">
-                      <span className="text-xs text-slate-400">
-                        Score: {(score * 100).toFixed(0)}%
-                      </span>
-                      <button
-                        onClick={() => toggleCar(car._id)}
-                        disabled={!selected && selectedCarIds.size >= 3}
-                        className={`text-xs font-medium px-3 py-1.5 rounded-lg transition-colors ${
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  {recommendations.map(({ car, score }) => {
+                    const selected = selectedCarIds.has(car._id);
+                    const reasons = generateReasons(car, {
+                      budget: Number(budget),
+                      fuelType,
+                      familySize: Number(familySize),
+                      safetyImportance,
+                      mileageImportance,
+                    });
+                    return (
+                      <div
+                        key={car._id}
+                        className={`relative bg-white rounded-xl border-2 transition-all p-4 ${
                           selected
-                            ? "bg-blue-600 text-white"
-                            : "bg-slate-100 text-slate-600 hover:bg-slate-200 disabled:opacity-40 disabled:cursor-not-allowed"
+                            ? "border-blue-500 shadow-md"
+                            : "border-slate-200 hover:border-slate-300"
                         }`}
                       >
-                        {selected ? "Selected" : "Compare"}
-                      </button>
-                    </div>
-                    {reasons.length > 0 && (
-                      <div className="border-t border-slate-100 pt-3">
-                        <p className="text-xs font-medium text-slate-500 mb-2">
-                          Why this car?
-                        </p>
-                        <ul className="space-y-1.5">
-                          {reasons.map((r, i) => (
-                            <li
-                              key={i}
-                              className="text-xs text-slate-600 flex items-start gap-1.5"
-                            >
-                              <span className="text-green-500 mt-0.5 shrink-0">
-                                ✓
-                              </span>
-                              <span>{r}</span>
-                            </li>
-                          ))}
-                        </ul>
+                        {car.imageUrl && (
+                          <img
+                            src={car.imageUrl}
+                            alt={`${car.make} ${car.model}`}
+                            className="w-full h-36 object-contain rounded-lg bg-slate-50 mb-3"
+                          />
+                        )}
+                        <h3 className="font-semibold text-slate-800">
+                          {car.make} {car.model}
+                        </h3>
+                        <p className="text-xs text-slate-400 mb-2">{car.variant}</p>
+                        <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600 mb-3">
+                          <span>₹{car.price.toLocaleString("en-IN")}</span>
+                          <span>{car.fuelType}</span>
+                          <span>{car.bodyType}</span>
+                          <span>{car.seatingCapacity} seats</span>
+                        </div>
+                        <div className="flex items-center justify-between mb-3">
+                          <span className="text-xs text-slate-400">
+                            Score: {(score * 100).toFixed(0)}%
+                          </span>
+                          <button
+                            onClick={() => toggleCar(car._id)}
+                            disabled={!selected && selectedCarIds.size >= 3}
+                            className={`text-xs font-medium px-3 py-1.5 rounded-lg transition-colors ${
+                              selected
+                                ? "bg-blue-600 text-white"
+                                : "bg-slate-100 text-slate-600 hover:bg-slate-200 disabled:opacity-40 disabled:cursor-not-allowed"
+                            }`}
+                          >
+                            {selected ? "Selected" : "Compare"}
+                          </button>
+                        </div>
+                        {reasons.length > 0 && (
+                          <div className="border-t border-slate-100 pt-3">
+                            <p className="text-xs font-medium text-slate-500 mb-2">
+                              Why this car?
+                            </p>
+                            <ul className="space-y-1.5">
+                              {reasons.map((r, i) => (
+                                <li
+                                  key={i}
+                                  className="text-xs text-slate-600 flex items-start gap-1.5"
+                                >
+                                  <span className="text-green-500 mt-0.5 shrink-0">
+                                    ✓
+                                  </span>
+                                  <span>{r}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
                       </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
+                    );
+                  })}
+                </div>
 
-            {selectedCars.length >= 2 && (
-              <div ref={compareRef}>
-                <CompareView
-                  cars={selectedCars}
-                  onClear={() => { setSelectedCarIds(new Set()); setShortlistedId(null); }}
-                  onRemove={(id) => toggleCar(id)}
-                  shortlistedId={shortlistedId}
-                  onShortlist={(id) => setShortlistedId(shortlistedId === id ? null : id)}
-                />
-              </div>
+                {selectedCars.length >= 2 && (
+                  <div ref={compareRef}>
+                    <CompareView
+                      cars={selectedCars}
+                      onClear={() => { setSelectedCarIds(new Set()); setShortlistedId(null); }}
+                      onRemove={(id) => toggleCar(id)}
+                      shortlistedId={shortlistedId}
+                      onShortlist={(id) => setShortlistedId(shortlistedId === id ? null : id)}
+                    />
+                  </div>
+                )}
+
+                {shortlistedId && (() => {
+                  const entry = recommendations.find((r) => r.car._id === shortlistedId);
+                  if (!entry) return null;
+                  const { car, score } = entry;
+                  const pct = (score * 100).toFixed(0);
+                  const reasons = generateReasons(car, {
+                    budget: Number(budget),
+                    fuelType,
+                    familySize: Number(familySize),
+                    safetyImportance,
+                    mileageImportance,
+                  });
+                  return (
+                    <div ref={summaryRef} className="bg-gradient-to-r from-emerald-50 to-green-50 border border-emerald-200 rounded-xl p-6 space-y-4">
+                      <div className="flex items-start justify-between">
+                        <div>
+                          <p className="text-xs font-semibold text-emerald-600 uppercase tracking-wider">
+                            Your Shortlist
+                          </p>
+                          <h3 className="text-xl font-bold text-slate-800 mt-1">
+                            {car.make} {car.model}
+                          </h3>
+                          <p className="text-sm text-slate-500">{car.variant}</p>
+                        </div>
+                        <button
+                          onClick={() => setShortlistedId(null)}
+                          className="text-xs text-slate-400 hover:text-slate-600"
+                        >
+                          Change
+                        </button>
+                      </div>
+
+                      <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm text-slate-600">
+                        <span className="font-medium">₹{car.price.toLocaleString("en-IN")}</span>
+                        <span>{car.fuelType}</span>
+                        <span>{car.bodyType}</span>
+                        <span>{car.seatingCapacity} seats</span>
+                      </div>
+
+                      {reasons.length > 0 && (
+                        <div>
+                          <p className="text-xs font-medium text-slate-600 mb-2">Key Strengths</p>
+                          <ul className="space-y-1.5">
+                            {reasons.map((r, i) => (
+                              <li key={i} className="text-sm text-slate-700 flex items-start gap-2">
+                                <span className="text-emerald-500 mt-0.5 shrink-0">&#10003;</span>
+                                {r}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+
+                      <div>
+                        <p className="text-xs font-medium text-slate-600 mb-2">Match Confidence</p>
+                        <div className="flex items-center gap-3">
+                          <div className="flex-1 h-2.5 bg-slate-200 rounded-full overflow-hidden">
+                            <div
+                              className="h-full bg-emerald-500 rounded-full transition-all duration-500"
+                              style={{ width: `${pct}%` }}
+                            />
+                          </div>
+                          <span className="text-sm font-bold text-emerald-600">{pct}%</span>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })()}
+              </>
             )}
 
-            {shortlistedId && (() => {
-              const entry = recommendations.find((r) => r.car._id === shortlistedId);
-              if (!entry) return null;
-              const { car, score } = entry;
-              const pct = (score * 100).toFixed(0);
-              const reasons = generateReasons(car, {
-                budget: Number(budget),
-                fuelType,
-                familySize: Number(familySize),
-                safetyImportance,
-                mileageImportance,
-              });
-              return (
-                <div ref={summaryRef} className="bg-gradient-to-r from-emerald-50 to-green-50 border border-emerald-200 rounded-xl p-6 space-y-4">
-                  <div className="flex items-start justify-between">
-                    <div>
-                      <p className="text-xs font-semibold text-emerald-600 uppercase tracking-wider">
-                        Your Shortlist
-                      </p>
-                      <h3 className="text-xl font-bold text-slate-800 mt-1">
-                        {car.make} {car.model}
-                      </h3>
-                      <p className="text-sm text-slate-500">{car.variant}</p>
-                    </div>
-                    <button
-                      onClick={() => setShortlistedId(null)}
-                      className="text-xs text-slate-400 hover:text-slate-600"
-                    >
-                      Change
-                    </button>
-                  </div>
-
-                  <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm text-slate-600">
-                    <span className="font-medium">₹{car.price.toLocaleString("en-IN")}</span>
-                    <span>{car.fuelType}</span>
-                    <span>{car.bodyType}</span>
-                    <span>{car.seatingCapacity} seats</span>
-                  </div>
-
-                  {reasons.length > 0 && (
-                    <div>
-                      <p className="text-xs font-medium text-slate-600 mb-2">Key Strengths</p>
-                      <ul className="space-y-1.5">
-                        {reasons.map((r, i) => (
-                          <li key={i} className="text-sm text-slate-700 flex items-start gap-2">
-                            <span className="text-emerald-500 mt-0.5 shrink-0">&#10003;</span>
-                            {r}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-
-                  <div>
-                    <p className="text-xs font-medium text-slate-600 mb-2">Match Confidence</p>
-                    <div className="flex items-center gap-3">
-                      <div className="flex-1 h-2.5 bg-slate-200 rounded-full overflow-hidden">
-                        <div
-                          className="h-full bg-emerald-500 rounded-full transition-all duration-500"
-                          style={{ width: `${pct}%` }}
-                        />
-                      </div>
-                      <span className="text-sm font-bold text-emerald-600">{pct}%</span>
-                    </div>
-                  </div>
-                </div>
-              );
-            })()}
-
             {recommendations.length === 0 && !loading && (
-              <p className="text-center text-slate-500 text-sm">
-                No cars match your preferences. Try adjusting your budget or
-                preferences.
-              </p>
+              <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center">
+                <div className="text-4xl mb-3">🚗</div>
+                <h3 className="text-lg font-semibold text-slate-700 mb-1">
+                  No cars match your preferences
+                </h3>
+                <p className="text-sm text-slate-500 max-w-sm mx-auto">
+                  Try increasing your budget or adjusting your preferences — 
+                  we could not find any cars that fit your current criteria.
+                </p>
+              </div>
             )}
           </div>
         )}
